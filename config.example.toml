@@ -1,0 +1,145 @@
+# Sudou example configuration.
+# Copy to ~/.config/sudou/config.toml (or run `sudou init`) and edit as needed.
+# Environment variables override the active profile and a few settings; see README.md.
+
+[ollama]
+# Name of the profile below that Sudou should use.
+active_profile = "local"
+# Persona / instructions sent as the system message with every request.
+system_prompt = """You are Sudou, a helpful voice-first AI assistant running on the user's Linux computer. You are speaking with the user by voice, so keep answers concise and natural: usually one to three sentences. Avoid markdown formatting, tables, emoji and long code blocks unless the user explicitly asks for them. Always reply in the same language as the user's most recent message: if they speak English, reply in English; if they speak Japanese, reply in Japanese. When you use a tool, briefly tell the user what you did or found. You can run shell commands, launch applications, open URLs, and delegate coding tasks to Claude Code when the user asks. Never claim an action succeeded unless the tool result confirms it."""
+temperature = 0.6
+# Optional Ollama options (0 = leave to the model / Modelfile defaults).
+num_ctx = 0
+max_tokens = 0
+keep_alive = "5m"
+
+# --- Profile 1: local Ollama daemon ------------------------------------------
+[[ollama.profiles]]
+name = "local"
+base_url = "http://127.0.0.1:11434"
+# Any model available to your local daemon (local pull, `ollama create ...`, or a cloud model it proxies).
+# The default here is DeepSeek (tool calling supported); swap in any model you have pulled.
+model = "deepseek-v4.1-flash:1214-cloud"
+api_key_env = "OLLAMA_API_KEY"
+verify_ssl = true
+timeout = 180.0
+
+# --- Profile 2: Ollama Cloud (or any cloud endpoint) -------------------------
+[[ollama.profiles]]
+name = "cloud"
+base_url = "https://ollama.com"
+model = "deepseek-v4.1-flash:1214-cloud"   # use the exact cloud model name shown in your Ollama account
+api_key_env = "OLLAMA_API_KEY"        # read from the environment; preferred over storing the key
+# api_key = "..."                       # or paste a key here (the config file is saved chmod 600)
+verify_ssl = true
+timeout = 180.0
+
+# --- Profile 3: self-hosted Ollama on another machine (LAN address) ---------
+[[ollama.profiles]]
+name = "home-server"
+base_url = "http://192.168.1.50:11434"
+model = "deepseek-v4.1-flash:1214-cloud"   # or a local model pulled on that server, e.g. "qwen3:14b"
+verify_ssl = true
+timeout = 180.0
+
+# --- Profile 4: self-hosted Ollama behind HTTPS / reverse proxy --------------
+[[ollama.profiles]]
+name = "remote-https"
+base_url = "https://ollama.example.com"
+model = "deepseek-v4.1-flash:1214-cloud"   # or whichever model that server hosts
+api_key_env = "SUDOU_REMOTE_KEY"
+verify_ssl = true                       # set false only for a self-signed certificate
+timeout = 240.0
+
+[context]
+# Automatic token compression keeps the prompt under trigger_ratio * max_tokens.
+max_tokens = 8192
+trigger_ratio = 0.75
+summarize = true
+max_summary_tokens = 700
+prune_tool_outputs_after = 6
+
+[audio]
+enabled = true
+backend = "auto"                        # auto | sounddevice | parecord
+input_device = ""                      # default input; or a device name/index for sounddevice
+followup_seconds = 25.0                # keep listening for follow-ups after a reply
+wake_ack_seconds = 10.0                # wait this long in silence to start speaking after "Sudou" alone
+# How long Sudou waits in silence before deciding you finished speaking and answering.
+# Raise it (e.g. 2000–3000) if you speak slowly or pause mid-sentence; range 200–8000 ms.
+end_silence_ms = 1200
+# Buffer after Sudou finishes speaking: the microphone stays muted and draining this long
+# before follow-up listening starts, so the TTS tail / room echo is not heard as a command.
+# Range 0–5000 ms; raise it if Sudou still reacts to its own last words.
+post_speech_buffer_ms = 1000
+max_utterance_seconds = 25.0           # hard cap on a single utterance (slow speakers can raise this)
+min_utterance_ms = 250
+vad_threshold = 0.5
+# Extra spellings of the wake word, if Whisper mishears you (built-in variants cover
+# Sudou / スドウ / 須藤 / "sue dough" / standalone "sudo", plus phonetic fuzzy matches
+# such as "sue toe" / "sew do" when wake_fuzzy is true).
+wake_words = []
+wake_fuzzy = true                     # phonetic tolerance for unusual spellings of "Sudou"
+# Two-step wake (recommended): saying "Sudou" immediately enters green Listening mode (chime + awake status);
+# words spoken in the same utterance after the wake word are then handled as the command, and a wake-only
+# utterance waits in Listening mode for the next utterance. Set false to skip the Listening-mode transition.
+two_step_wake = true
+debug_hear_all = false                # diagnostics: show unmatched transcripts ("Heard: ...") in the app caption
+
+[stt]
+wake_model = "small"                   # multilingual wake-word checks; works for English and Japanese
+command_model = "small"                # English / auto-detected commands (multilingual)
+# Japanese-specialised command model (kotoba-whisper v2.0, CTranslate2, ~1.5 GB, downloaded on first Japanese use).
+# Set "" to use the multilingual command_model for Japanese as well.
+command_model_ja = "kotoba-whisper-v2.0-faster"
+device = "auto"                        # auto = CUDA GPU when available (nvidia-cublas-cu12 + nvidia-cudnn-cu12 in venv), else CPU int8
+compute_type = "int8"                  # on CUDA, int8 maps to int8_float16
+cpu_threads = 8                        # raise/lower to match your CPU
+language = "auto"                      # auto detects English/Japanese per utterance; or "en"/"ja"
+# Context prompt used only for wake-word transcription. It biases Whisper toward spelling the rare
+# name "Sudou" instead of common sound-alikes ("sit up", "zero", ...). Set "" to disable.
+wake_prompt = "The user says the wake word Sudou, then a request. Sudou, what time is it?"
+# Japanese wake prompt used when language is Japanese (small model handles wake checks best).
+wake_prompt_ja = "ユーザーはウェイクワード「スドウ」を言ってから依頼を述べます。スドウ、今何時ですか？"
+wake_beam_size = 3                     # beam 3 recognises the rare wake word better than greedy beam 1
+command_beam_size = 3                  # keeping both at 3 + same model means combined wake+command needs one pass
+
+[tts]
+enabled = true
+engine = "kokoro"                      # kokoro | none
+# Voices from the Kokoro-82M v1.0 pack (33 English/Japanese voices; preview them in Settings → Voice).
+# English: af_heart (grade A, default), af_bella (A-), af_nicole, af_sarah, af_aoede, af_kore, af_alloy,
+#          af_nova, af_sky, af_jessica, af_river, am_fenrir, am_michael, am_puck, am_echo, am_eric, am_liam,
+#          am_onyx, am_adam, am_santa, bf_emma (best UK), bf_isabella, bf_alice, bf_lily, bm_fable, bm_george,
+#          bm_lewis, bm_daniel
+# Japanese: jf_alpha (default), jf_gongitsune, jf_tebukuro, jf_nezumi, jm_kumo
+voice_en = "af_heart"
+voice_ja = "jf_alpha"
+speed = 1.05
+chime = true
+model_dir = ""                         # default ~/.local/share/sudou/models/kokoro
+auto_download = true                   # download the ~340 MB Kokoro models on first use
+max_chars = 600
+# Optional VOICEVOX engine for extra high-quality Japanese voices (male and female).
+# Sudou starts a local engine on demand if it is installed (see README → Voices).
+voicevox_url = "http://127.0.0.1:50021"
+voicevox_dir = ""                      # default ~/.local/share/sudou/models/voicevox/engine
+
+[tools]
+enabled = true
+policy = "ask"                         # ask | auto | trusted
+workspace = "~/Documents"
+command_timeout = 60.0
+claude_timeout = 900.0
+claude_command = "claude"
+claude_extra_args = ["--permission-mode", "acceptEdits"]
+max_tool_iterations = 10
+max_output_chars = 8000
+
+[ui]
+autostart = true                       # launch the desktop app when needed
+open_on_wake = true                    # open it on wake word too (false = only for approvals)
+
+[daemon]
+socket = ""                            # default $XDG_RUNTIME_DIR/sudou.sock
+log_level = "INFO"

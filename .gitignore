@@ -1,0 +1,31 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.idea/
+.vscode/
+# Local runtime artifacts
+*.sock
+*.wav
+*.log
+screenshots/
+conversations/
+models/
+
+# Local configuration and secrets (the live config lives in ~/.config/sudou)
+.env
+.env.*
+!.env.example
+/config.toml
+*.key
+*.pem
+
+# Personal persona customisation (keep it out of the public repo)
+personas/sudo.md
+
+# OS / editor junk
+.DS_Store

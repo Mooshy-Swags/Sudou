@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sudou"
+version = "0.1.0"
+description = "Sudou — voice-first, bilingual (English/Japanese) AI assistant daemon for Linux with Ollama, token compression, and Claude Code tool execution."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Mooshy-Swags" }]
+dependencies = [
+  "faster-whisper>=1.1",
+  "numpy>=2.0",
+  "sounddevice>=0.5",
+  "kokoro-onnx>=0.6",
+  "misaki[ja]>=0.9",
+  "PySide6-Essentials>=6.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sudou = "sudou.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sudou"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "integration: tests that talk to a real Ollama endpoint or real speech models",
+]
